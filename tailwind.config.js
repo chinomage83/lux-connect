@@ -5,9 +5,10 @@ export default {
     extend: {
       colors: {
         lux: {
-          bg: '#262626',
-          surface: '#1a1a1a',
-          border: '#333333',
+          bg: '#222222',
+          surface: '#181818',
+          card: '#2a2a2a',
+          border: '#2e2e2e',
           yellow: '#FABB26',
           orange: '#F95806',
           blue: '#06A7F9',
