@@ -10,6 +10,7 @@ const TABS = ['Videos', 'Announcements', 'Groups', 'Discord', 'Pathways', 'Users
 const VIDEO_CATEGORIES   = ['Sermon', 'Worship', 'Kids', 'Streaming', 'Training', 'Testimony']
 const ANNOUNCE_AUDIENCES = ['all', 'admin', 'leader', 'host', 'kids_volunteer', 'parent']
 const USER_ROLES         = ['admin', 'leader', 'host', 'kids_volunteer', 'parent']
+const ROLE_LABELS        = { admin: 'Admin', leader: 'Leader', host: 'Host', kids_volunteer: 'LK Volunteer', parent: 'Parent' }
 
 // ── Shared UI ─────────────────────────────────────────────────
 
@@ -723,6 +724,7 @@ function UsersTab() {
   const [users, setUsers]     = useState([])
   const [loading, setLoading] = useState(true)
   const [invite, setInvite]   = useState('')
+  const [inviteRole, setInviteRole] = useState('host')
   const [sending, setSending] = useState(false)
   const [inviteMsg, setInviteMsg] = useState(null)
 
@@ -739,16 +741,22 @@ function UsersTab() {
     if (!invite.trim()) return
     setSending(true)
     setInviteMsg(null)
+    const email = invite.trim()
     // Send a magic link — creates the user if they don't exist and emails them a login link
     const { error } = await supabase.auth.signInWithOtp({
-      email: invite.trim(),
+      email,
       options: { shouldCreateUser: true },
     })
     if (error) {
       setInviteMsg({ type: 'error', text: error.message })
     } else {
-      setInviteMsg({ type: 'success', text: `Login link sent to ${invite.trim()}` })
+      // Update the role if not the default; profile row is created by the DB trigger on auth.users insert
+      if (inviteRole !== 'host') {
+        await supabase.from('profiles').update({ role: inviteRole }).eq('email', email)
+      }
+      setInviteMsg({ type: 'success', text: `Login link sent to ${email}` })
       setInvite('')
+      setInviteRole('host')
       setTimeout(load, 1500)
     }
     setSending(false)
@@ -766,7 +774,7 @@ function UsersTab() {
       {/* Invite */}
       <div>
         <h2 className="font-headline text-2xl text-white uppercase tracking-wider mb-3">Invite User</h2>
-        <form onSubmit={sendInvite} className="flex gap-2 max-w-md">
+        <form onSubmit={sendInvite} className="flex gap-2 max-w-lg">
           <div className="relative flex-1">
             <Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
             <input
@@ -778,6 +786,13 @@ function UsersTab() {
               className={inputCls + ' pl-9'}
             />
           </div>
+          <select
+            value={inviteRole}
+            onChange={e => setInviteRole(e.target.value)}
+            className="bg-lux-bg border border-lux-border rounded-lg px-3 py-2 text-xs font-body text-white outline-none focus:border-lux-yellow cursor-pointer transition-colors flex-shrink-0"
+          >
+            {USER_ROLES.map(r => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+          </select>
           <button
             type="submit"
             disabled={sending}
@@ -792,7 +807,7 @@ function UsersTab() {
           </p>
         )}
         <p className="text-gray-600 text-xs font-body mt-1.5">
-          Sends a magic-link login email. Their account is created on first sign-in with role <code className="text-gray-400">host</code> — change it below.
+          Sends a magic-link login email. The selected role is assigned immediately.
         </p>
       </div>
 
@@ -821,7 +836,7 @@ function UsersTab() {
                           onChange={e => updateRole(u.id, e.target.value)}
                           className="bg-lux-bg border border-lux-border rounded-md px-2 py-1 text-xs font-body text-white outline-none focus:border-lux-yellow cursor-pointer transition-colors"
                         >
-                          {USER_ROLES.map(r => <option key={r}>{r}</option>)}
+                          {USER_ROLES.map(r => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
                         </select>
                       </div>
                     </Td>
