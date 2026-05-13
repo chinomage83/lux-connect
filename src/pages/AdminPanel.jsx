@@ -143,7 +143,7 @@ async function confirmDelete(label, fn) {
 
 function VideoForm({ initial, onSave, onClose }) {
   const blank = { title: '', url: '', category: 'Sermon', thumbnail: '', featured: false }
-  const [form, setForm]     = useState(initial ?? blank)
+  const [form, setForm]     = useState(initial ? { ...blank, ...initial, thumbnail: initial.thumbnail ?? '' } : blank)
   const [saving, setSaving] = useState(false)
   const [err, setErr]       = useState(null)
 
@@ -154,10 +154,10 @@ function VideoForm({ initial, onSave, onClose }) {
     setSaving(true)
     setErr(null)
     const payload = {
-      title: form.title.trim(),
-      url: form.url.trim(),
+      title: (form.title ?? '').trim(),
+      url: (form.url ?? '').trim(),
       category: form.category,
-      thumbnail: form.thumbnail.trim() || null,
+      thumbnail: (form.thumbnail ?? '').trim() || null,
       featured: form.featured,
     }
     try {
@@ -255,7 +255,7 @@ function VideosTab() {
 
 function AnnouncementForm({ initial, onSave }) {
   const blank = { title: '', body: '', pinned: false, audience: 'all' }
-  const [form, setForm]     = useState(initial ?? blank)
+  const [form, setForm]     = useState(initial ? { ...blank, ...initial, title: initial.title ?? '', body: initial.body ?? '' } : blank)
   const [saving, setSaving] = useState(false)
   const [err, setErr]       = useState(null)
 
@@ -265,7 +265,7 @@ function AnnouncementForm({ initial, onSave }) {
     e.preventDefault()
     setSaving(true)
     setErr(null)
-    const payload = { title: form.title.trim(), body: form.body.trim(), pinned: form.pinned, audience: form.audience }
+    const payload = { title: (form.title ?? '').trim(), body: (form.body ?? '').trim(), pinned: form.pinned, audience: form.audience }
     try {
       const { error } = initial?.id
         ? await supabase.from('announcements').update(payload).eq('id', initial.id)
@@ -357,7 +357,7 @@ function AnnouncementsTab() {
 
 function GroupForm({ initial, onSave }) {
   const blank = { name: '', leader: '', schedule: '', location: '', description: '', discord_link: '', category: '' }
-  const [form, setForm]     = useState(initial ?? blank)
+  const [form, setForm]     = useState(initial ? { ...blank, ...initial, schedule: initial.schedule ?? '', location: initial.location ?? '', description: initial.description ?? '', discord_link: initial.discord_link ?? '', category: initial.category ?? '' } : blank)
   const [saving, setSaving] = useState(false)
   const [err, setErr]       = useState(null)
 
@@ -368,13 +368,13 @@ function GroupForm({ initial, onSave }) {
     setSaving(true)
     setErr(null)
     const payload = {
-      name: form.name.trim(),
-      leader: form.leader.trim(),
-      schedule: form.schedule.trim() || null,
-      location: form.location.trim() || null,
-      description: form.description.trim() || null,
-      discord_link: form.discord_link.trim() || null,
-      category: form.category.trim() || null,
+      name: (form.name ?? '').trim(),
+      leader: (form.leader ?? '').trim(),
+      schedule: (form.schedule ?? '').trim() || null,
+      location: (form.location ?? '').trim() || null,
+      description: (form.description ?? '').trim() || null,
+      discord_link: (form.discord_link ?? '').trim() || null,
+      category: (form.category ?? '').trim() || null,
     }
     try {
       const { error } = initial?.id
@@ -472,10 +472,10 @@ function DiscordForm({ initial, onSave }) {
     setSaving(true)
     setErr(null)
     const payload = {
-      name: form.name.trim(),
-      category: form.category.trim(),
+      name: (form.name ?? '').trim(),
+      category: (form.category ?? '').trim(),
       member_count: form.member_count !== '' ? parseInt(form.member_count, 10) : null,
-      invite_link: form.invite_link.trim(),
+      invite_link: (form.invite_link ?? '').trim(),
     }
     try {
       const { error } = initial?.id
@@ -558,19 +558,26 @@ function DiscordTab() {
 // ── Pathways ──────────────────────────────────────────────────
 
 function StepForm({ pathwayId, initial, onSave }) {
-  const [form, setForm]     = useState(initial ?? { title: '', description: '', order: 0 })
+  const blank = { title: '', description: '', order: 0 }
+  const [form, setForm]     = useState(initial ? { ...blank, ...initial, title: initial.title ?? '', description: initial.description ?? '' } : blank)
   const [saving, setSaving] = useState(false)
+  const [err, setErr]       = useState(null)
 
   async function submit(e) {
     e.preventDefault()
     setSaving(true)
-    const payload = { pathway_id: pathwayId, title: form.title.trim(), description: form.description.trim() || null, order: Number(form.order) }
-    if (initial?.id) {
-      await supabase.from('pathway_steps').update(payload).eq('id', initial.id)
-    } else {
-      await supabase.from('pathway_steps').insert(payload)
+    setErr(null)
+    const payload = { pathway_id: pathwayId, title: (form.title ?? '').trim(), description: (form.description ?? '').trim() || null, order: Number(form.order) }
+    try {
+      const { error } = initial?.id
+        ? await supabase.from('pathway_steps').update(payload).eq('id', initial.id)
+        : await supabase.from('pathway_steps').insert(payload)
+      if (error) throw error
+      onSave()
+    } catch (e) {
+      setErr(e.message)
+      setSaving(false)
     }
-    onSave()
   }
 
   return (
@@ -582,6 +589,7 @@ function StepForm({ pathwayId, initial, onSave }) {
         <input className={inputCls} type="number" placeholder="Order" value={form.order} onChange={e => setForm(f => ({ ...f, order: e.target.value }))} />
       </div>
       <input className={inputCls} placeholder="Description (optional)" value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} />
+      {err && <p className="text-red-400 text-xs font-body">{err}</p>}
       <button type="submit" disabled={saving} className="bg-lux-yellow hover:bg-yellow-400 disabled:opacity-40 text-lux-bg font-body text-xs font-semibold px-3 py-2 rounded-lg transition-colors">
         {saving ? 'Saving…' : initial ? 'Update Step' : 'Add Step'}
       </button>
