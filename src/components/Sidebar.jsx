@@ -1,9 +1,12 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
   Home,
-  Video,
-  Star,
+  Radio,
+  Monitor,
   Users,
+  Map,
+  BookOpen,
+  MessageSquare,
   Baby,
   ShieldCheck,
   LogOut,
@@ -14,14 +17,17 @@ import { useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 
 const NAV_ITEMS = [
-  { to: '/home',      label: 'Home',        icon: Home,       roles: null },
-  { to: '/campus-hub', label: 'Campus Hub', icon: Video,      roles: null },
-  { to: '/leadership', label: 'Leadership', icon: Star,       roles: ['leader', 'admin'] },
-  { to: '/community', label: 'Community',   icon: Users,      roles: null },
-  { to: '/lux-kids',  label: 'Lux Kids',   icon: Baby,       roles: ['kids_volunteer', 'parent', 'admin'] },
+  { to: '/home',        label: 'Home',         icon: Home,           roles: null },
+  { to: '/campus-hub',  label: 'Campus Hub',   icon: Radio,          roles: null },
+  { to: '/videos',      label: 'Videos',       icon: Monitor,        roles: null },
+  { to: '/small-groups',label: 'Small Groups', icon: Users,          roles: null },
+  { to: '/pathways',    label: 'Pathways',     icon: Map,            roles: null },
+  { to: '/leadership',  label: 'Leadership',   icon: BookOpen,       roles: ['leader', 'admin'] },
+  { to: '/community',   label: 'Community',    icon: MessageSquare,  roles: null },
+  { to: '/lux-kids',    label: 'Lux Kids',     icon: Baby,           roles: ['kids_volunteer', 'parent', 'admin'] },
 ]
 
-const ADMIN_ITEM = { to: '/admin', label: 'Admin Panel', icon: ShieldCheck, roles: ['admin'] }
+const ADMIN_ITEM = { to: '/admin', label: 'Admin', icon: ShieldCheck, roles: ['admin'] }
 
 function NavItem({ item, onClick }) {
   const Icon = item.icon
@@ -30,15 +36,19 @@ function NavItem({ item, onClick }) {
       to={item.to}
       onClick={onClick}
       className={({ isActive }) =>
-        `flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-body transition-all ${
+        `flex items-center gap-3 px-3 py-2 rounded-md text-xs font-headline tracking-widest uppercase transition-all ${
           isActive
-            ? 'bg-lux-yellow/10 text-lux-yellow border-l-4 border-lux-yellow pl-3'
-            : 'text-gray-400 hover:text-white hover:bg-white/5 border-l-4 border-transparent pl-3'
+            ? 'bg-lux-blue/10 text-white border-l-4 border-lux-blue pl-2'
+            : 'text-gray-400 hover:text-white hover:bg-white/5 border-l-4 border-transparent pl-2'
         }`
       }
     >
-      <Icon size={18} className="flex-shrink-0" />
-      <span>{item.label}</span>
+      {({ isActive }) => (
+        <>
+          <Icon size={16} className={`flex-shrink-0 ${isActive ? 'text-lux-yellow' : 'text-lux-yellow/60'}`} />
+          <span>{item.label}</span>
+        </>
+      )}
     </NavLink>
   )
 }
@@ -63,22 +73,22 @@ export default function Sidebar() {
   const sidebarContent = (
     <div className="flex flex-col h-full">
       {/* Logo */}
-      <div className="px-6 py-5 border-b border-lux-border">
+      <div className="px-5 py-5 border-b border-lux-border">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-lux-yellow flex items-center justify-center flex-shrink-0">
-            <span className="font-headline text-lux-bg text-lg leading-none">LC</span>
+          <div className="w-8 h-8 rounded-lg bg-lux-yellow flex items-center justify-center flex-shrink-0">
+            <Home size={14} className="text-lux-surface" />
           </div>
           <div>
-            <p className="font-headline text-white text-lg uppercase tracking-widest leading-none">
+            <p className="font-headline text-lux-yellow text-base uppercase tracking-widest leading-none">
               Lux Connect
             </p>
-            <p className="text-gray-500 text-xs font-body mt-0.5">Lux Digital Church</p>
+            <p className="text-gray-500 text-xs font-body mt-0.5 tracking-wider uppercase">Lux Digital Church</p>
           </div>
         </div>
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto scrollbar-thin">
+      <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto scrollbar-thin">
         {visibleItems().map(item => (
           <NavItem key={item.to} item={item} onClick={close} />
         ))}
@@ -94,7 +104,7 @@ export default function Sidebar() {
       {/* User / Sign out */}
       <div className="px-4 py-4 border-t border-lux-border">
         <div className="flex items-center gap-3 mb-3">
-          <div className="w-8 h-8 rounded-full bg-lux-yellow/20 flex items-center justify-center flex-shrink-0">
+          <div className="w-7 h-7 rounded-full bg-lux-yellow/20 flex items-center justify-center flex-shrink-0">
             <span className="text-lux-yellow text-xs font-headline uppercase">
               {profile?.email?.[0] ?? '?'}
             </span>
@@ -110,9 +120,9 @@ export default function Sidebar() {
         </div>
         <button
           onClick={handleSignOut}
-          className="flex items-center gap-2 text-gray-500 hover:text-red-400 text-xs font-body transition-colors w-full"
+          className="flex items-center gap-2 text-gray-600 hover:text-red-400 text-xs font-body transition-colors w-full"
         >
-          <LogOut size={14} />
+          <LogOut size={13} />
           Sign out
         </button>
       </div>
@@ -140,7 +150,7 @@ export default function Sidebar() {
 
       {/* Mobile drawer */}
       <aside
-        className={`lg:hidden fixed top-0 left-0 h-full w-64 bg-lux-surface border-r border-lux-border z-50 transition-transform duration-200 ${
+        className={`lg:hidden fixed top-0 left-0 h-full w-60 bg-lux-surface border-r border-lux-border z-50 transition-transform duration-200 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -155,7 +165,7 @@ export default function Sidebar() {
       </aside>
 
       {/* Desktop sidebar */}
-      <aside className="hidden lg:flex flex-col w-60 bg-lux-surface border-r border-lux-border flex-shrink-0">
+      <aside className="hidden lg:flex flex-col w-56 bg-lux-surface border-r border-lux-border flex-shrink-0">
         {sidebarContent}
       </aside>
     </>
